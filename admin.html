@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin — Al Amin</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050507;--s1:rgba(255,255,255,.04);--s2:rgba(255,255,255,.07);--text:#f5f2ec;--mute:#9b978d;--gold:#d4af6a;--gold2:#f1d9a0;--line:rgba(255,255,255,.1);--ink:#1a1408;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(600px 300px at 50% -50px,rgba(212,175,106,.2),transparent),var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;min-height:100vh;line-height:1.5}
+.w{max-width:760px;margin:auto;padding:26px 18px 60px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+.logo{font:600 24px "Cormorant Garamond",Georgia,serif;letter-spacing:2px}.logo span{color:var(--gold)}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:26px;padding:24px;margin-bottom:20px}
+h2{margin:0 0 16px;font-size:22px;letter-spacing:-.02em}
+label{display:block;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:700;margin:14px 0 6px}
+input,select{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--s2);color:var(--text);font:500 16px Manrope,sans-serif;outline:none}
+input:focus,select:focus{border-color:var(--gold)}
+select option{background:#16161a;color:#fff}
+.b{display:inline-block;border:0;cursor:pointer;padding:14px 24px;border-radius:99px;font:700 15px Manrope,sans-serif;background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--ink);margin-top:18px}
+.b.g{background:var(--s2);color:var(--text);border:1px solid var(--line);margin-top:0;padding:10px 18px;font-size:14px}
+.b.d{background:rgba(255,80,80,.12);color:#ff8a8a;border:1px solid rgba(255,80,80,.35);margin:0;padding:9px 16px;font-size:13px}
+.b[disabled]{opacity:.5;cursor:wait}
+.msg{margin-top:14px;font-size:14px;min-height:20px}.msg.e{color:#ff8a8a}.msg.o{color:#7be3a8}
+.grp{font:500 26px "Cormorant Garamond",Georgia,serif;color:var(--gold2);margin:26px 0 10px}
+.row{display:flex;gap:14px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:18px;background:var(--s1);margin-bottom:10px}
+.th{width:84px;height:48px;border-radius:10px;background:radial-gradient(circle at 25% 15%,#3a2d14,#0b0a0c);flex:none;overflow:hidden}
+.th.v{width:36px;height:64px}.th img{width:100%;height:100%;object-fit:cover;display:block}
+.in{flex:1;min-width:0}.in b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.in small{color:var(--mute);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hint{color:var(--mute);font-size:14px}.hide{display:none}
+</style></head><body><div class="w">
+<div class="top"><div class="logo">AL<span>·</span>AMIN <small style="font:600 12px Manrope;letter-spacing:2px;color:var(--mute)">ADMIN</small></div><button class="b g hide" id="lo">Logout</button></div>
+
+<div id="login" class="card hide"><h2>Admin login</h2>
+<label>Email</label><input id="em" type="email" autocomplete="username">
+<label>Password</label><input id="pw" type="password" autocomplete="current-password">
+<button class="b" id="li">Login</button><div class="msg" id="lm"></div></div>
+
+<div id="panel" class="hide">
+<div class="card"><h2>Add a video</h2>
+<label>Category</label><select id="cat"><option value="pod">Podcast</option><option value="sh">Shorts</option><option value="vsl">VSL / Documentary</option></select>
+<label>Title (optional)</label><input id="ti" placeholder="e.g. Podcast Edit 06">
+<label>YouTube or Google Drive link</label><input id="ur" placeholder="https://youtu.be/... or Drive link" inputmode="url">
+<button class="b" id="ad">Add video</button><div class="msg" id="am"></div></div>
+<div id="imp" class="card hide"><h2>Start with my current videos</h2><p class="hint">The list is empty. Import the 10 videos already on your website, then add or delete as you like.</p><button class="b" id="ib">Import current videos</button></div>
+<div id="list"></div></div>
+</div>
+<script>
+var SB="https://ugodkkvwrowgeuzkrsyx.supabase.co",KEY="sb_publishable_PGEyc1TiHm-N0kT8N2ZImw_e7xMYwFW";
+var $=function(i){return document.getElementById(i)};
+var S=null;try{S=JSON.parse(localStorage.getItem("adm")||"null")}catch(e){}
+function save(s){S=s;try{if(s){localStorage.setItem("adm",JSON.stringify(s))}else{localStorage.removeItem("adm")}}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function ytId(u){var m=String(u).match(/(?:youtu\.be\/|shorts\/|embed\/|[?&]v=)([\w-]{11})/);return m?m[1]:""}
+function isDrive(u){return /drive\.google\.com\/file\/d\//.test(u)}
+function msg(id,t,k){var e=$(id);e.textContent=t||"";e.className="msg "+(k||"")}
+async function auth(body,grant){var r=await fetch(SB+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});var d=await r.json();if(!r.ok){throw new Error(d.error_description||d.msg||"Login failed")}return{at:d.access_token,rt:d.refresh_token,exp:Date.now()+(d.expires_in-60)*1000}}
+async function tok(){if(!S){throw new Error("auth")}if(Date.now()>S.exp){try{save(await auth({refresh_token:S.rt},"refresh_token"))}catch(e){save(null);throw new Error("auth")}}return S.at}
+async function api(path,opt){opt=opt||{};var t=await tok();opt.headers=Object.assign({apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},opt.headers||{});
+var r=await fetch(SB+"/rest/v1/"+path,opt);if(r.status===401){save(null);throw new Error("auth")}
+var txt=await r.text();var d=null;try{d=txt?JSON.parse(txt):null}catch(e){}
+if(!r.ok){throw new Error((d&&d.message)||("Error "+r.status))}return d}
+var NAMES={pod:"Podcast",sh:"Shorts",vsl:"VSL / Documentary"};
+var DEF=[{category:"vsl",title:"How One Man Destroyed The British Motorcycle",url:"https://drive.google.com/file/d/1HhTkClpExsVLvHnUDsiL3TlDXFAAi7Cy/view"}];
+["CCqSBc0biFg","T8kByqImoFc","ACvlPcXm3yw","d1NBD7B6UBg","wLKzjypbLV8"].forEach(function(v,i){DEF.push({category:"pod",title:"Podcast Edit 0"+(i+1),url:"https://youtu.be/"+v})});
+["q4u2mOA1QXw","CVmAResMi9g","074VpngFQ-c","rTTns-TnsIQ"].forEach(function(v,i){DEF.push({category:"sh",title:"Short 0"+(i+1),url:"https://youtube.com/shorts/"+v})});
+function showLogin(m){$("login").classList.remove("hide");$("panel").classList.add("hide");$("lo").classList.add("hide");msg("lm",m||"","e")}
+async function load(){
+try{var d=await api("videos?select=*&order=created_at.asc");
+$("login").classList.add("hide");$("panel").classList.remove("hide");$("lo").classList.remove("hide");
+$("imp").classList.toggle("hide",d.length>0);
+var h="";["vsl","pod","sh"].forEach(function(k){var it=d.filter(function(x){return x.category===k});if(!it.length)return;
+h+='<div class="grp">'+NAMES[k]+' ('+it.length+')</div>'+it.map(function(x){var id=ytId(x.url);
+return '<div class="row"><div class="th'+(k==="sh"?" v":"")+'">'+(id?'<img alt="" src="https://img.youtube.com/vi/'+id+'/default.jpg" onerror="this.remove()">':'')+'</div><div class="in"><b>'+esc(x.title)+'</b><small>'+esc(x.url)+'</small></div><button class="b d" data-id="'+esc(x.id)+'">Delete</button></div>'}).join("")});
+$("list").innerHTML=h||'<p class="hint">No videos yet.</p>'}
+catch(e){if(e.message==="auth"){showLogin("Please login again.")}else{$("panel").classList.remove("hide");$("list").innerHTML='<p class="msg e">'+esc(e.message)+'</p>'}}}
+$("li").onclick=async function(){var b=this;b.disabled=true;msg("lm","");
+try{save(await auth({email:$("em").value.trim(),password:$("pw").value},"password"));$("pw").value="";await load()}catch(e){msg("lm",e.message,"e")}b.disabled=false};
+$("pw").addEventListener("keydown",function(e){if(e.key==="Enter"){$("li").click()}});
+$("lo").onclick=function(){save(null);showLogin("")};
+$("ad").onclick=async function(){var b=this,u=$("ur").value.trim(),c=$("cat").value,t=$("ti").value.trim();
+if(!(ytId(u)||isDrive(u))){msg("am","Please paste a valid YouTube or Google Drive link.","e");return}
+if(!t){t=NAMES[c]+" Video"}
+b.disabled=true;msg("am","Adding...");
+try{await api("videos",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({category:c,title:t,url:u})});
+$("ur").value="";$("ti").value="";msg("am","Added. It is live on your website.","o");await load()}catch(e){if(e.message==="auth"){showLogin("Please login again.")}else{msg("am",e.message,"e")}}b.disabled=false};
+$("list").addEventListener("click",async function(e){var b=e.target.closest("button[data-id]");if(!b)return;
+if(!confirm("Delete this video from your website?"))return;b.disabled=true;
+try{await api("videos?id=eq."+encodeURIComponent(b.dataset.id),{method:"DELETE"});await load()}catch(x){if(x.message==="auth"){showLogin("Please login again.")}else{alert(x.message)}b.disabled=false}});
+$("ib").onclick=async function(){this.disabled=true;try{await api("videos",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify(DEF)});await load()}catch(e){alert(e.message)}this.disabled=false};
+if(S){load()}else{showLogin("")}
+</script></body></html>
