@@ -58,7 +58,7 @@ h2 em{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weig
 .tabs{display:inline-flex;gap:4px;padding:5px;border-radius:99px;margin-bottom:34px;max-width:100%;overflow-x:auto}
 .tabs button{border:0;background:none;color:var(--mute);font:600 14px Manrope,sans-serif;padding:10px 18px;border-radius:99px;cursor:pointer;white-space:nowrap;transition:.2s}
 .tabs button.on{background:var(--text);color:var(--bg)}
-.grp{margin-bottom:46px}.grp.h,.grp.e{display:none!important}
+.grp{margin-bottom:46px}.grp.h{display:none!important}
 .grp h3{font-family:"Cormorant Garamond",Georgia,serif;font-size:32px;font-weight:500;margin:0 0 16px;color:var(--gold2)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
 .grid.short{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
@@ -148,10 +148,8 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:30px 0 46px}
 <section id="work"><div class="wrap">
 <div class="rv"><span class="eyebrow">Portfolio</span>
 <h2>Selected <em>work</em></h2><p class="sub">Tap any card to watch it right here.</p>
-<div class="tabs glass" id="tabs"><button class="on" data-f="all">All</button><button data-f="vsl">VSL / Documentary</button><button data-f="pod">Podcast</button><button data-f="sh">Shorts</button></div></div>
-<div class="grp rv e" data-g="vsl"><h3>VSL / Documentary</h3><div class="grid" id="g-vsl"></div></div>
-<div class="grp rv e" data-g="pod"><h3>Podcast</h3><div class="grid" id="g-pod"></div></div>
-<div class="grp rv e" data-g="sh"><h3>Shorts</h3><div class="grid short" id="g-sh"></div></div>
+<div class="tabs glass" id="tabs"></div></div>
+<div id="groups"></div>
 </div></section>
 
 <section id="about"><div class="wrap">
@@ -191,16 +189,21 @@ function card(href,id,n,title,sub,lbl){
 var img=(TH&&id)?'<img loading="lazy" alt="" src="https://img.youtube.com/vi/'+id+'/hqdefault.jpg" onerror="this.remove()">':'';
 return '<a class="card" target="_blank" rel="noopener" href="'+href+'"><div class="thumb">'+img+'<i>'+n+'</i><div class="play">&#9654;</div>'+(lbl?'<span class="lbl">'+lbl+'</span>':'')+'</div><div class="t"><h4>'+title+'</h4><small>'+sub+'</small></div></a>';}
 var SB="https://ugodkkvwrowgeuzkrsyx.supabase.co",KEY="sb_publishable_PGEyc1TiHm-N0kT8N2ZImw_e7xMYwFW";
+var DCAT=[{slug:"vsl",name:"VSL / Documentary",vertical:false},{slug:"pod",name:"Podcast",vertical:false},{slug:"sh",name:"Shorts",vertical:true}];
 var DEF=[{category:"vsl",title:"How One Man Destroyed The British Motorcycle",url:"https://drive.google.com/file/d/1HhTkClpExsVLvHnUDsiL3TlDXFAAi7Cy/view"}].concat(P.map(function(v,i){return{category:"pod",title:"Podcast Edit 0"+(i+1),url:"https://youtu.be/"+v}}),S.map(function(v,i){return{category:"sh",title:"Short 0"+(i+1),url:"https://youtube.com/shorts/"+v}}));
 function ytId(u){var m=String(u).match(/(?:youtu\.be\/|shorts\/|embed\/|[?&]v=)([\w-]{11})/);return m?m[1]:""}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-var CFG={vsl:{el:"g-vsl",sub:"VSL / Documentary",lbl:"Documentary"},pod:{el:"g-pod",sub:"Premiere Pro · After Effects"},sh:{el:"g-sh",sub:"Vertical edit"}};
-function render(list){["vsl","pod","sh"].forEach(function(k){
-var items=list.filter(function(x){return x.category===k}),el=document.getElementById(CFG[k].el);
-el.parentNode.classList.toggle("e",!items.length);
-el.innerHTML=items.map(function(x,i){var id=ytId(x.url),href=x.url;if(id){href=k==="sh"?"https://youtube.com/shorts/"+id:"https://youtu.be/"+id}
-return card(href,id,("0"+(i+1)).slice(-2),esc(x.title),CFG[k].sub,CFG[k].lbl)}).join("")})}
-fetch(SB+"/rest/v1/videos?select=category,title,url&order=created_at.asc",{headers:{apikey:KEY}}).then(function(r){return r.ok?r.json():Promise.reject()}).then(function(d){if(Array.isArray(d)){render(d)}else{render(DEF)}}).catch(function(){render(DEF)});
+function render(cats,list){
+var tabs='<button class="on" data-f="all">All</button>',html="";
+cats.forEach(function(c){var items=list.filter(function(x){return x.category===c.slug});if(!items.length){return}
+tabs+='<button data-f="'+esc(c.slug)+'">'+esc(c.name)+'</button>';
+html+='<div class="grp rv" data-g="'+esc(c.slug)+'"><h3>'+esc(c.name)+'</h3><div class="grid'+(c.vertical?' short':'')+'">'+items.map(function(x,i){var id=ytId(x.url),href=x.url;if(id){href=c.vertical?"https://youtube.com/shorts/"+id:"https://youtu.be/"+id}
+return card(href,id,("0"+(i+1)).slice(-2),esc(x.title),esc(c.name),id?"":esc(c.name))}).join("")+'</div></div>'});
+document.getElementById("tabs").innerHTML=tabs;
+document.getElementById("groups").innerHTML=html;
+document.querySelectorAll("#groups .rv").forEach(function(e){if(window.io){window.io.observe(e)}else{e.classList.add("in")}});}
+function get(p){return fetch(SB+"/rest/v1/"+p,{headers:{apikey:KEY}}).then(function(r){return r.ok?r.json():Promise.reject()})}
+Promise.all([get("videos?select=category,title,url&order=created_at.asc"),get("categories?select=slug,name,vertical&order=position.asc,created_at.asc").catch(function(){return null})]).then(function(r){var cats=(Array.isArray(r[1])&&r[1].length)?r[1]:DCAT;render(cats,r[0])}).catch(function(){render(DCAT,DEF)});
 document.getElementById("tabs").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
 this.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});
 document.querySelectorAll(".grp").forEach(function(g){g.classList.toggle("h",b.dataset.f!=="all"&&g.dataset.g!==b.dataset.f)});});
