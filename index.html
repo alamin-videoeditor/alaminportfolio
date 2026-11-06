@@ -128,7 +128,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:30px 0 46px}
 .frame.v{width:auto;height:min(78vh,760px);max-width:94vw}
 .frame iframe{width:100%;height:100%;border:0;display:block}
 .mx{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:18px;background:var(--s2);border:1px solid var(--line);color:#fff;width:42px;height:42px;border-radius:50%;font-size:20px;cursor:pointer}
-.mo{color:var(--gold2);font-size:13px;letter-spacing:2px;text-transform:uppercase}
+.mo{color:var(--gold2);font-size:13px;letter-spacing:1.5px;text-transform:uppercase;padding:11px 20px;border:1px solid rgba(212,175,106,.45);border-radius:99px;text-align:center}
 </style>
 </head>
 <body>
@@ -155,8 +155,8 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:30px 0 46px}
 <section id="about"><div class="wrap">
 <div class="rv"><span class="eyebrow">About</span><h2>Clean cuts. <em>Sharp sound.</em></h2><p class="sub">Motion that serves the story.</p></div>
 <div class="bento">
-<div class="tile glass t1 rv"><h3>The approach</h3><p class="big">I edit podcasts end to end, from the first cut to <em>trailer-ready</em> motion graphics, and I keep every revision organized so feedback never gets lost.</p></div>
-<div class="tile glass t2 rv"><h3>Formats</h3><div class="num">3+</div><p style="color:var(--mute);margin:8px 0 0">Podcast, VSL, Shorts</p></div>
+<div class="tile glass t1 rv"><h3>The approach</h3><p class="big">I edit every kind of video, from podcasts and VSLs to shorts and events, with clean cuts, sharp sound and <em>motion graphics</em> that serve the story. Every revision stays organized so feedback never gets lost.</p></div>
+<div class="tile glass t2 rv"><h3>Formats</h3><div class="num" style="font-size:clamp(38px,4.6vw,50px)">Multiple</div><p style="color:var(--mute);margin:8px 0 0">Podcast, VSL, Shorts, Reels, Events, Ads and more</p></div>
 <div class="tile glass t3 rv"><h3>Skills</h3><div class="chips"><span>Premiere Pro</span><span>After Effects</span><span>Adobe Podcast</span><span>Podcast Editing</span><span>VSL Editing</span><span>Text Animation</span><span>Reels</span></div></div>
 <div class="tile glass t4 rv"><h3>Experience</h3>
 <div class="tl"><b>Podcast Editor</b><em>Core Frame Media · Motijheel, Dhaka</em></div>
@@ -218,7 +218,7 @@ if("IntersectionObserver" in window){var io=new IntersectionObserver(function(es
 <div class="modal" id="m"><button class="mx" id="mx" aria-label="Close">&times;</button><div class="frame" id="fr"></div><a class="mo" id="mo" target="_blank" rel="noopener">Open original ↗</a></div>
 <script>
 (function(){
-var m=document.getElementById("m"),fr=document.getElementById("fr"),mo=document.getElementById("mo");
+var MOB=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia("(pointer:coarse)").matches);var m=document.getElementById("m"),fr=document.getElementById("fr"),mo=document.getElementById("mo");
 function close(){m.classList.remove("on");fr.innerHTML="";document.body.style.overflow=""}
 document.addEventListener("click",function(e){
 var a=e.target.closest&&e.target.closest("a.card");
@@ -231,7 +231,7 @@ if(!src){return}
 e.preventDefault();
 fr.className="frame"+(v?" v":"");
 fr.innerHTML='<iframe src="'+src+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
-mo.href=h;m.classList.add("on");document.body.style.overflow="hidden";
+mo.href=h;mo.textContent=h.indexOf("drive.google.com")>-1?"Not playing? Open in Google Drive ↗":"Open original ↗";m.classList.add("on");document.body.style.overflow="hidden";
 });
 document.getElementById("mx").onclick=close;
 m.addEventListener("click",function(e){if(e.target===m)close()});
