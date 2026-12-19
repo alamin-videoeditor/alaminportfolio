@@ -5,7 +5,7 @@
 <title>Admin — Al Amin</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#050507;--s1:rgba(255,255,255,.04);--s2:rgba(255,255,255,.07);--text:#f5f2ec;--mute:#9b978d;--gold:#d4af6a;--gold2:#f1d9a0;--line:rgba(255,255,255,.1);--ink:#1a1408;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#050507;--s1:rgba(255,255,255,.04);--s2:rgba(255,255,255,.07);--text:#f5f2ec;--mute:#9b978d;--gold:#d4af6a;--gold2:#f1d9a0;--line:rgba(255,255,255,.1);--ink:#1a1408}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(600px 300px at 50% -50px,rgba(212,175,106,.2),transparent),var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;min-height:100vh;line-height:1.5}
 .w{max-width:760px;margin:auto;padding:26px 18px 60px}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
@@ -22,12 +22,12 @@ select option{background:#16161a;color:#fff}
 .b[disabled]{opacity:.5;cursor:wait}
 .msg{margin-top:14px;font-size:14px;min-height:20px}.msg.e{color:#ff8a8a}.msg.o{color:#7be3a8}
 .grp{font:500 26px "Cormorant Garamond",Georgia,serif;color:var(--gold2);margin:26px 0 10px}
-.row{display:flex;gap:14px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:18px;background:var(--s1);margin-bottom:10px}
+.row{display:flex;gap:14px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:18px;background:var(--s1);margin-bottom:10px;flex-wrap:wrap}
 .th{width:84px;height:48px;border-radius:10px;background:radial-gradient(circle at 25% 15%,#3a2d14,#0b0a0c);flex:none;overflow:hidden}
 .th.v{width:36px;height:64px}.th img{width:100%;height:100%;object-fit:cover;display:block}
 .in{flex:1;min-width:0}.in b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.in small{color:var(--mute);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mv{margin:0!important;padding:9px 14px!important;font-size:16px!important}
-.row{flex-wrap:wrap}.act{display:flex;gap:8px;flex:none;align-items:center}.row.off{opacity:.5}
+.act{display:flex;gap:8px;flex:none;align-items:center}.row.off{opacity:.5}
 @media(max-width:560px){.act{width:100%;justify-content:flex-end}}
 .hint{color:var(--mute);font-size:14px}.hide{display:none}
 </style></head><body><div class="w">
@@ -41,94 +41,388 @@ select option{background:#16161a;color:#fff}
 <div id="panel" class="hide">
 <div class="card"><h2>Add a video</h2>
 <label>Category</label><select id="cat"></select>
-<label>Title (optional)</label><input id="ti" placeholder="e.g. Podcast Edit 06">
+<label>Title (optional)</label><input id="ti" placeholder="e.g. Podcast Edit 07">
 <label>YouTube or Google Drive link</label><input id="ur" placeholder="https://youtu.be/... or Drive link" inputmode="url">
 <button class="b" id="ad">Add video</button><div class="msg" id="am"></div></div>
+
 <div class="card"><h2>Categories</h2><div id="cats"></div>
 <label>New category name</label><input id="cn" placeholder="e.g. Reels, Ads, YouTube Long">
 <label style="text-transform:none;letter-spacing:0;color:var(--mute);font-weight:500;display:flex;gap:10px;align-items:center"><input type="checkbox" id="cv" style="width:auto"> Vertical videos (Shorts / Reels style)</label>
 <button class="b" id="ca">Add category</button><div class="msg" id="cm"></div></div>
-<div id="imp" class="card hide"><h2>Start with my current videos</h2><p class="hint">The list is empty. Import the 10 videos already on your website, then add or delete as you like.</p><button class="b" id="ib">Import current videos</button></div>
+
+<div id="imp" class="card hide"><h2>Start with my current videos</h2>
+<p class="hint">The database is empty. Import all 20 videos and 9 categories — your old Supabase export plus the website's default documentary video, including the 1 hidden video, then add or delete as you like.</p>
+<button class="b" id="ib">Import current videos</button><div class="msg" id="im"></div></div>
+
 <div id="list"></div></div>
 </div>
-<script>
-var SB="https://ugodkkvwrowgeuzkrsyx.supabase.co",KEY="sb_publishable_PGEyc1TiHm-N0kT8N2ZImw_e7xMYwFW";
-var $=function(i){return document.getElementById(i)};
-var S=null;try{S=JSON.parse(localStorage.getItem("adm")||"null")}catch(e){}
-function save(s){S=s;try{if(s){localStorage.setItem("adm",JSON.stringify(s))}else{localStorage.removeItem("adm")}}catch(e){}}
-function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function ytId(u){var m=String(u).match(/(?:youtu\.be\/|shorts\/|embed\/|[?&]v=)([\w-]{11})/);return m?m[1]:""}
-function isDrive(u){return /drive\.google\.com\/file\/d\//.test(u)}
-function msg(id,t,k){var e=$(id);e.textContent=t||"";e.className="msg "+(k||"")}
-async function auth(body,grant){var r=await fetch(SB+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});var d=await r.json();if(!r.ok){throw new Error(d.error_description||d.msg||"Login failed")}return{at:d.access_token,rt:d.refresh_token,exp:Date.now()+(d.expires_in-60)*1000}}
-async function tok(){if(!S){throw new Error("auth")}if(Date.now()>S.exp){try{save(await auth({refresh_token:S.rt},"refresh_token"))}catch(e){save(null);throw new Error("auth")}}return S.at}
-async function api(path,opt){opt=opt||{};var t=await tok();opt.headers=Object.assign({apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},opt.headers||{});
-var r=await fetch(SB+"/rest/v1/"+path,opt);if(r.status===401){save(null);throw new Error("auth")}
-var txt=await r.text();var d=null;try{d=txt?JSON.parse(txt):null}catch(e){}
-if(!r.ok){throw new Error((d&&d.message)||("Error "+r.status))}return d}
-var CATS=[],VIDS=[],VOK=false,CATOK=false,DCAT=[{slug:"vsl",name:"VSL / Documentary",vertical:false,position:1},{slug:"pod",name:"Podcast",vertical:false,position:2},{slug:"sh",name:"Shorts",vertical:true,position:3}];
-var DEF=[{category:"vsl",title:"How One Man Destroyed The British Motorcycle",url:"https://drive.google.com/file/d/1HhTkClpExsVLvHnUDsiL3TlDXFAAi7Cy/view"}];
-["CCqSBc0biFg","T8kByqImoFc","ACvlPcXm3yw","d1NBD7B6UBg","wLKzjypbLV8"].forEach(function(v,i){DEF.push({category:"pod",title:"Podcast Edit 0"+(i+1),url:"https://youtu.be/"+v})});
-["q4u2mOA1QXw","CVmAResMi9g","074VpngFQ-c","rTTns-TnsIQ"].forEach(function(v,i){DEF.push({category:"sh",title:"Short 0"+(i+1),url:"https://youtube.com/shorts/"+v})});
-function showLogin(m){$("login").classList.remove("hide");$("panel").classList.add("hide");$("lo").classList.add("hide");msg("lm",m||"","e")}
-async function loadCats(){try{CATS=await api("categories?select=*&order=position.asc,created_at.asc");CATOK=true}catch(e){if(e.message==="auth"){throw e}CATS=DCAT.slice();CATOK=false}}
-function nv(c,t,u){var o={category:c,title:t,url:u};if(VOK){o.position=VIDS.filter(function(x){return x.category===c}).reduce(function(m,x){return Math.max(m,x.position||0)},0)+1}return o}
-function catName(s){var c=CATS.filter(function(x){return x.slug===s})[0];return c?c.name:s}
-function fail(e,id){if(e.message==="auth"){showLogin("Please login again.")}else{msg(id,e.message,"e")}}
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, getDocs, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA7GPeH5-d7gtNC1uQR7s2AWijuBMFop2k",
+  authDomain: "alamin-portfolio-9659e.firebaseapp.com",
+  projectId: "alamin-portfolio-9659e",
+  storageBucket: "alamin-portfolio-9659e.firebasestorage.app",
+  messagingSenderId: "843275782793",
+  appId: "1:843275782793:web:eace3c57391ffc19a39458",
+  measurementId: "G-B8NCGRXM7S"
+};
+const ADMIN_UID = "5Pc1VpVJEdPfDQtYkxaNE5kIu8h2";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ytId = u => { const m = String(u).match(/(?:youtu\.be\/|shorts\/|embed\/|[?&]v=)([\w-]{11})/); return m ? m[1] : ""; };
+const isDrive = u => /drive\.google\.com\/file\/d\//.test(u);
+const byPos = (a,b) => (a.position ?? 999) - (b.position ?? 999);
+function msg(id,t,k){ const e=$(id); e.textContent=t||""; e.className="msg "+(k||""); }
+
+const SEED_CATS = [
+  {
+    "slug": "pod",
+    "name": "Podcast",
+    "vertical": false,
+    "position": 1,
+    "visible": true
+  },
+  {
+    "slug": "bangla-yt-video",
+    "name": "BANGLA YT  VIDEO",
+    "vertical": false,
+    "position": 2,
+    "visible": true
+  },
+  {
+    "slug": "saas",
+    "name": "SaaS",
+    "vertical": false,
+    "position": 3,
+    "visible": true
+  },
+  {
+    "slug": "cashcow-documentary",
+    "name": "Cashcow / Documentary",
+    "vertical": false,
+    "position": 4,
+    "visible": true
+  },
+  {
+    "slug": "event-videos",
+    "name": "Event Videos",
+    "vertical": false,
+    "position": 5,
+    "visible": true
+  },
+  {
+    "slug": "sh",
+    "name": "Shorts",
+    "vertical": true,
+    "position": 6,
+    "visible": true
+  },
+  {
+    "slug": "youtube-video",
+    "name": "Youtube Video",
+    "vertical": false,
+    "position": 7,
+    "visible": true
+  },
+  {
+    "slug": "vsl-ai",
+    "name": "VSL (Ai)",
+    "vertical": false,
+    "position": 8,
+    "visible": true
+  },
+  {
+    "slug": "vsl-shorts",
+    "name": "VSL Shorts",
+    "vertical": true,
+    "position": 9,
+    "visible": true
+  }
+];
+const SEED_VIDS = [
+  [
+    "cashcow-documentary",
+    "How One Man Destroyed The British Motorcycle",
+    "https://drive.google.com/file/d/1HhTkClpExsVLvHnUDsiL3TlDXFAAi7Cy/view",
+    1,
+    true
+  ],
+  [
+    "pod",
+    "Podcast Edit 01",
+    "https://youtu.be/CCqSBc0biFg",
+    1,
+    true
+  ],
+  [
+    "pod",
+    "Podcast Edit 02",
+    "https://youtu.be/T8kByqImoFc",
+    2,
+    true
+  ],
+  [
+    "pod",
+    "Podcast Edit 03",
+    "https://youtu.be/ACvlPcXm3yw",
+    3,
+    true
+  ],
+  [
+    "pod",
+    "Podcast Edit 04",
+    "https://youtu.be/d1NBD7B6UBg",
+    4,
+    true
+  ],
+  [
+    "pod",
+    "Podcast Edit 05",
+    "https://youtu.be/wLKzjypbLV8",
+    5,
+    true
+  ],
+  [
+    "pod",
+    "Podcast Edit 06",
+    "https://www.youtube.com/watch?v=uEcszB6yp0Q",
+    6,
+    true
+  ],
+  [
+    "pod",
+    "Podcast edit 07",
+    "https://drive.google.com/file/d/1dp_w05OI0p2drUhLcPjUL_KjOhYw2oMH/view?usp=drive_link",
+    7,
+    false
+  ],
+  [
+    "bangla-yt-video",
+    "V1",
+    "https://youtu.be/OXrWLvQivGM?si=WaOvN6rk8InkKywC",
+    1,
+    true
+  ],
+  [
+    "bangla-yt-video",
+    "V2",
+    "https://youtu.be/QMJ07STmn88?si=m-1j0PSqcylOwOE8",
+    2,
+    true
+  ],
+  [
+    "saas",
+    "P1",
+    "https://drive.google.com/file/d/173JmONGx53lGeGdb9RCUjNAVDOjfdd-s/view?usp=sharing",
+    1,
+    true
+  ],
+  [
+    "event-videos",
+    "Event Video 01",
+    "https://www.youtube.com/watch?v=ggDUdwGJM4Ac",
+    1,
+    true
+  ],
+  [
+    "sh",
+    "Short 04",
+    "https://youtube.com/shorts/rTTns-TnsIQ",
+    1,
+    true
+  ],
+  [
+    "sh",
+    "Short 02",
+    "https://youtube.com/shorts/CVmAResMi9g",
+    2,
+    true
+  ],
+  [
+    "sh",
+    "Short 03",
+    "https://youtube.com/shorts/074VpngFQ-c",
+    3,
+    true
+  ],
+  [
+    "sh",
+    "Short 01",
+    "https://youtube.com/shorts/q4u2mOA1QXw",
+    4,
+    true
+  ],
+  [
+    "vsl-ai",
+    "VSL 01",
+    "https://www.youtube.com/watch?v=a-5rQ7x6-4I",
+    1,
+    true
+  ],
+  [
+    "vsl-ai",
+    "VSL 02",
+    "https://www.youtube.com/watch?v=RvlLh0BuTFA",
+    2,
+    true
+  ],
+  [
+    "vsl-ai",
+    "VSL 03",
+    "https://www.youtube.com/watch?v=4rZawe9lbeI",
+    3,
+    true
+  ],
+  [
+    "vsl-ai",
+    "VSL 04",
+    "https://www.youtube.com/watch?v=44ZcwJFS4mY",
+    4,
+    true
+  ]
+].map(([category,title,url,position,visible])=>({category,title,url,position,visible}));
+
+let CATS = [], VIDS = [];
+
+function showLogin(m){
+  $("login").classList.remove("hide"); $("panel").classList.add("hide"); $("lo").classList.add("hide");
+  if (m) msg("lm", m, "e");
+}
+
 async function load(){
-try{await loadCats();var d;try{d=await api("videos?select=*&order=position.asc,created_at.asc");VOK=true}catch(e){if(e.message==="auth"){throw e}d=await api("videos?select=*&order=created_at.asc");VOK=false}VIDS=d;if(!VOK){msg("am","Run the SQL update in Supabase to enable video ordering and show/hide.","e")}
-$("login").classList.add("hide");$("panel").classList.remove("hide");$("lo").classList.remove("hide");
-$("imp").classList.toggle("hide",d.length>0||!CATS.length);
-var keep=$("cat").value;$("cat").innerHTML=CATS.map(function(c){return '<option value="'+esc(c.slug)+'">'+esc(c.name)+'</option>'}).join("");if(keep){$("cat").value=keep}
-$("cats").innerHTML=CATS.length?CATS.map(function(c,i){var n=d.filter(function(x){return x.category===c.slug}).length;return '<div class="row"><div class="in"><b>'+esc(c.name)+'</b><small>'+n+' video'+(n===1?'':'s')+(c.vertical?' · vertical':'')+(c.visible===false?' · hidden':'')+'</small></div>'+(CATOK?'<div class="act"><button class="b g mv" data-mv="up" data-s="'+esc(c.slug)+'"'+(i===0?' disabled':'')+'>↑</button><button class="b g mv" data-mv="down" data-s="'+esc(c.slug)+'"'+(i===CATS.length-1?' disabled':'')+'>↓</button><button class="b g mv" data-tc="'+esc(c.slug)+'">'+(c.visible===false?'Show':'Hide')+'</button><button class="b d" data-cs="'+esc(c.slug)+'">Delete</button></div>':'')+'</div>'}).join(""):'<p class="hint">No categories yet. Add one below.</p>';
-if(!CATOK){msg("cm","Run the SQL update in Supabase to add or delete categories.","e")}
-var groups=CATS.map(function(c){return{slug:c.slug,name:c.name,vertical:c.vertical}});
-d.forEach(function(x){if(!groups.some(function(g){return g.slug===x.category})){groups.push({slug:x.category,name:"Other ("+x.category+")",vertical:false})}});
-var h="";groups.forEach(function(g){var it=d.filter(function(x){return x.category===g.slug});if(!it.length){return}
-h+='<div class="grp">'+esc(g.name)+' ('+it.length+')</div>'+it.map(function(x,j){var id=ytId(x.url);
-return '<div class="row'+(x.visible===false?' off':'')+'"><div class="th'+(g.vertical?" v":"")+'">'+(id?'<img alt="" src="https://img.youtube.com/vi/'+id+'/default.jpg" onerror="this.remove()">':'')+'</div><div class="in"><b>'+esc(x.title)+'</b><small>'+esc(x.url)+'</small></div>'+(VOK?'<div class="act"><button class="b g mv" data-vm="up" data-vid="'+esc(x.id)+'"'+(j===0?' disabled':'')+'>↑</button><button class="b g mv" data-vm="down" data-vid="'+esc(x.id)+'"'+(j===it.length-1?' disabled':'')+'>↓</button><button class="b g mv" data-vt="'+esc(x.id)+'">'+(x.visible===false?'Show':'Hide')+'</button>':'<div class="act">')+'<button class="b d" data-id="'+esc(x.id)+'">Delete</button></div></div>'}).join("")});
-$("list").innerHTML=h||'<p class="hint">No videos yet.</p>'}
-catch(e){if(e.message==="auth"){showLogin("Please login again.")}else{$("panel").classList.remove("hide");$("list").innerHTML='<p class="msg e">'+esc(e.message)+'</p>'}}}
-$("li").onclick=async function(){var b=this;b.disabled=true;msg("lm","");
-try{save(await auth({email:$("em").value.trim(),password:$("pw").value},"password"));$("pw").value="";await load()}catch(e){msg("lm",e.message,"e")}b.disabled=false};
-$("pw").addEventListener("keydown",function(e){if(e.key==="Enter"){$("li").click()}});
-$("lo").onclick=function(){save(null);showLogin("")};
-$("ad").onclick=async function(){var b=this,u=$("ur").value.trim(),c=$("cat").value,t=$("ti").value.trim();
-if(!(ytId(u)||isDrive(u))){msg("am","Please paste a valid YouTube or Google Drive link.","e");return}
-if(!c){msg("am","Create a category first.","e");return}if(!t){t=catName(c)+" Video"}
-b.disabled=true;msg("am","Adding...");
-try{await api("videos",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify(nv(c,t,u))});
-$("ur").value="";$("ti").value="";msg("am","Added. It is live on your website.","o");await load()}catch(e){if(e.message==="auth"){showLogin("Please login again.")}else{msg("am",e.message,"e")}}b.disabled=false};
-$("list").addEventListener("click",async function(e){var b=e.target.closest("button[data-id]");if(!b)return;
-if(!confirm("Delete this video from your website?"))return;b.disabled=true;
-try{await api("videos?id=eq."+encodeURIComponent(b.dataset.id),{method:"DELETE"});await load()}catch(x){if(x.message==="auth"){showLogin("Please login again.")}else{alert(x.message)}b.disabled=false}});
-$("ib").onclick=async function(){this.disabled=true;try{await api("videos",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify(DEF.map(function(x,i){var o=Object.assign({},x);if(VOK){o.position=DEF.filter(function(y,k){return k<=i&&y.category===x.category}).length}return o}))});await load()}catch(e){alert(e.message)}this.disabled=false};
-$("ca").onclick=async function(){var b=this,n=$("cn").value.trim();
-if(!n){msg("cm","Enter a category name.","e");return}
-if(!CATOK){msg("cm","Run the SQL update in Supabase first.","e");return}
-var s=n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(!s){s="c"+Date.now().toString(36)}
-while(CATS.some(function(c){return c.slug===s})){s+="-"+Math.floor(Math.random()*90+10)}
-var pos=CATS.reduce(function(m,c){return Math.max(m,c.position||0)},0)+1;
-b.disabled=true;
-try{await api("categories",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({slug:s,name:n,vertical:$("cv").checked,position:pos})});$("cn").value="";$("cv").checked=false;await load();msg("cm","Category added.","o")}catch(e){fail(e,"cm")}b.disabled=false};
-$("cats").addEventListener("click",async function(e){var b=e.target.closest("button[data-cs]");if(!b){return}
-if(!confirm("Delete this category and ALL its videos from your website?")){return}b.disabled=true;
-try{var s=encodeURIComponent(b.dataset.cs);await api("videos?category=eq."+s,{method:"DELETE"});await api("categories?slug=eq."+s,{method:"DELETE"});await load()}catch(x){fail(x,"cm");b.disabled=false}});
-$("cats").addEventListener("click",async function(e){var b=e.target.closest("button[data-mv]");if(!b){return}
-var s=b.dataset.s,i=CATS.findIndex(function(c){return c.slug===s}),j=b.dataset.mv==="up"?i-1:i+1;
-if(i<0||j<0||j>=CATS.length){return}
-var o=CATS.slice(),t=o[i];o[i]=o[j];o[j]=t;
-document.querySelectorAll("#cats button").forEach(function(x){x.disabled=true});
-try{for(var k=0;k<o.length;k++){if(o[k].position!==k+1){await api("categories?slug=eq."+encodeURIComponent(o[k].slug),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({position:k+1})})}}await load()}catch(x){fail(x,"cm");if(x.message!=="auth"){await load()}}});
-$("cats").addEventListener("click",async function(e){var b=e.target.closest("button[data-tc]");if(!b){return}
-var s=b.dataset.tc,c=CATS.filter(function(x){return x.slug===s})[0];b.disabled=true;
-try{await api("categories?slug=eq."+encodeURIComponent(s),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({visible:c.visible===false})});await load()}catch(x){fail(x,"cm");b.disabled=false}});
-$("list").addEventListener("click",async function(e){var t=e.target.closest("button[data-vt]"),m=e.target.closest("button[data-vid]");if(!t&&!m){return}
-document.querySelectorAll("#list button").forEach(function(x){x.disabled=true});
-try{
-if(t){var v=VIDS.filter(function(x){return x.id===t.dataset.vt})[0];await api("videos?id=eq."+encodeURIComponent(v.id),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({visible:v.visible===false})})}
-else{var v2=VIDS.filter(function(x){return x.id===m.dataset.vid})[0],o=VIDS.filter(function(x){return x.category===v2.category}),i=o.indexOf(v2),j=m.dataset.vm==="up"?i-1:i+1;
-if(j>=0&&j<o.length){var z=o[i];o[i]=o[j];o[j]=z;for(var k=0;k<o.length;k++){if(o[k].position!==k+1){await api("videos?id=eq."+encodeURIComponent(o[k].id),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({position:k+1})})}}}}
-await load()}catch(x){fail(x,"am");if(x.message!=="auth"){await load()}}});
-if(S){load()}else{showLogin("")}
-</script></body></html>
+  const [cs, vs] = await Promise.all([getDocs(collection(db,"categories")), getDocs(collection(db,"videos"))]);
+  CATS = cs.docs.map(d => ({id:d.id, ...d.data()})).sort(byPos);
+  VIDS = vs.docs.map(d => ({id:d.id, ...d.data()})).sort(byPos);
+  $("login").classList.add("hide"); $("panel").classList.remove("hide"); $("lo").classList.remove("hide");
+  $("imp").classList.toggle("hide", !(VIDS.length === 0 && CATS.length === 0));
+
+  const keep = $("cat").value;
+  $("cat").innerHTML = CATS.map(c => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join("");
+  if (keep) $("cat").value = keep;
+
+  $("cats").innerHTML = CATS.length ? CATS.map((c,i) => {
+    const n = VIDS.filter(v => v.category === c.slug).length;
+    return `<div class="row${c.visible===false?" off":""}"><div class="in"><b>${esc(c.name)}</b><small>${n} video${n===1?"":"s"}${c.vertical?" · vertical":""}${c.visible===false?" · hidden":""}</small></div>
+    <div class="act"><button class="b g mv" data-cmv="up" data-id="${esc(c.id)}" ${i===0?"disabled":""}>↑</button><button class="b g mv" data-cmv="down" data-id="${esc(c.id)}" ${i===CATS.length-1?"disabled":""}>↓</button><button class="b g mv" data-ct="${esc(c.id)}">${c.visible===false?"Show":"Hide"}</button><button class="b d" data-cd="${esc(c.id)}">Delete</button></div></div>`;
+  }).join("") : `<p class="hint">No categories yet. Add one below, or import your current videos.</p>`;
+
+  const groups = CATS.map(c => ({slug:c.slug, name:c.name, vertical:c.vertical}));
+  for (const v of VIDS) if (!groups.some(g => g.slug === v.category)) groups.push({slug:v.category, name:"Other ("+v.category+")", vertical:false});
+  let h = "";
+  for (const g of groups){
+    const items = VIDS.filter(v => v.category === g.slug).sort(byPos);
+    if (!items.length) continue;
+    h += `<div class="grp">${esc(g.name)} (${items.length})</div>` + items.map((x,j) => {
+      const id = ytId(x.url);
+      return `<div class="row${x.visible===false?" off":""}"><div class="th${g.vertical?" v":""}">${id?`<img alt="" src="https://img.youtube.com/vi/${id}/default.jpg" onerror="this.remove()">`:""}</div>
+      <div class="in"><b>${esc(x.title)}</b><small>${esc(x.url)}</small></div>
+      <div class="act"><button class="b g mv" data-vmv="up" data-id="${esc(x.id)}" ${j===0?"disabled":""}>↑</button><button class="b g mv" data-vmv="down" data-id="${esc(x.id)}" ${j===items.length-1?"disabled":""}>↓</button><button class="b g mv" data-vt="${esc(x.id)}">${x.visible===false?"Show":"Hide"}</button><button class="b d" data-vd="${esc(x.id)}">Delete</button></div></div>`;
+    }).join("");
+  }
+  $("list").innerHTML = h || `<p class="hint">No videos yet.</p>`;
+}
+
+async function swap(list, id, dir, coll){
+  const i = list.findIndex(x => x.id === id), j = dir === "up" ? i-1 : i+1;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  const order = list.slice(); [order[i], order[j]] = [order[j], order[i]];
+  const batch = writeBatch(db);
+  order.forEach((x,k) => { if (x.position !== k+1) batch.update(doc(db, coll, x.id), {position:k+1}); });
+  await batch.commit();
+}
+
+onAuthStateChanged(auth, async user => {
+  if (!user) return showLogin("");
+  if (user.uid !== ADMIN_UID){ await signOut(auth); return showLogin("This account is not the admin account."); }
+  try { await load(); }
+  catch (e){ showLogin(""); msg("lm", "Could not load data. Check Firestore Rules are published. (" + (e.code || e.message) + ")", "e"); }
+});
+
+$("li").onclick = async () => {
+  const b = $("li"); b.disabled = true; msg("lm","");
+  try { await signInWithEmailAndPassword(auth, $("em").value.trim(), $("pw").value); $("pw").value = ""; }
+  catch (e){ msg("lm", "Login failed. Check email and password.", "e"); }
+  b.disabled = false;
+};
+$("pw").addEventListener("keydown", e => { if (e.key === "Enter") $("li").click(); });
+$("lo").onclick = () => signOut(auth);
+
+$("ad").onclick = async () => {
+  const b = $("ad"), u = $("ur").value.trim(), c = $("cat").value;
+  let t = $("ti").value.trim();
+  if (!(ytId(u) || isDrive(u))) return msg("am","Please paste a valid YouTube or Google Drive link.","e");
+  if (!c) return msg("am","Create a category first.","e");
+  if (!t) t = (CATS.find(x => x.slug === c)?.name || c) + " Video";
+  const position = VIDS.filter(v => v.category === c).reduce((m,v) => Math.max(m, v.position||0), 0) + 1;
+  b.disabled = true; msg("am","Adding...");
+  try {
+    await addDoc(collection(db,"videos"), {category:c, title:t, url:u, position, visible:true, createdAt:serverTimestamp()});
+    $("ur").value = ""; $("ti").value = ""; msg("am","Added. It is live on your website.","o"); await load();
+  } catch (e){ msg("am", e.message, "e"); }
+  b.disabled = false;
+};
+
+$("ca").onclick = async () => {
+  const b = $("ca"), n = $("cn").value.trim();
+  if (!n) return msg("cm","Enter a category name.","e");
+  let s = n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || ("c" + Date.now().toString(36));
+  while (CATS.some(c => c.slug === s)) s += "-" + Math.floor(Math.random()*90+10);
+  const position = CATS.reduce((m,c) => Math.max(m, c.position||0), 0) + 1;
+  b.disabled = true;
+  try {
+    await addDoc(collection(db,"categories"), {slug:s, name:n, vertical:$("cv").checked, position, visible:true, createdAt:serverTimestamp()});
+    $("cn").value = ""; $("cv").checked = false; await load(); msg("cm","Category added.","o");
+  } catch (e){ msg("cm", e.message, "e"); }
+  b.disabled = false;
+};
+
+$("ib").onclick = async () => {
+  const b = $("ib"); b.disabled = true; msg("im","Importing...");
+  try {
+    const batch = writeBatch(db);
+    for (const c of SEED_CATS) batch.set(doc(collection(db,"categories")), {...c, createdAt:serverTimestamp()});
+    for (const v of SEED_VIDS) batch.set(doc(collection(db,"videos")), {...v, createdAt:serverTimestamp()});
+    await batch.commit(); await load(); msg("im","Imported.","o");
+  } catch (e){ msg("im", e.message, "e"); }
+  b.disabled = false;
+};
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  try {
+    if (b.dataset.vd){
+      if (!confirm("Delete this video from your website?")) return;
+      b.disabled = true; await deleteDoc(doc(db,"videos",b.dataset.vd)); await load();
+    } else if (b.dataset.cd){
+      const c = CATS.find(x => x.id === b.dataset.cd);
+      if (!confirm("Delete this category and ALL its videos from your website?")) return;
+      b.disabled = true;
+      const batch = writeBatch(db);
+      VIDS.filter(v => v.category === c.slug).forEach(v => batch.delete(doc(db,"videos",v.id)));
+      batch.delete(doc(db,"categories",c.id));
+      await batch.commit(); await load();
+    } else if (b.dataset.vt){
+      const v = VIDS.find(x => x.id === b.dataset.vt);
+      b.disabled = true; await updateDoc(doc(db,"videos",v.id), {visible: v.visible === false}); await load();
+    } else if (b.dataset.ct){
+      const c = CATS.find(x => x.id === b.dataset.ct);
+      b.disabled = true; await updateDoc(doc(db,"categories",c.id), {visible: c.visible === false}); await load();
+    } else if (b.dataset.vmv){
+      const v = VIDS.find(x => x.id === b.dataset.id);
+      b.disabled = true; await swap(VIDS.filter(x => x.category === v.category).sort(byPos), v.id, b.dataset.vmv, "videos"); await load();
+    } else if (b.dataset.cmv){
+      b.disabled = true; await swap(CATS.slice().sort(byPos), b.dataset.id, b.dataset.cmv, "categories"); await load();
+    }
+  } catch (err){ alert(err.message); await load().catch(()=>{}); }
+});
+</script>
+</body></html>
